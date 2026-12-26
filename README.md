@@ -1,8 +1,9 @@
 # Heart risk classification · Batch inference with FastAPI
 
+[Interactive study](https://danlikendy.github.io/heart-risk-ml-project/) · [Reproduction](#run)
+
 A teaching project for tabular classification, fold-specific preprocessing and batch inference. The dataset label is the prediction target. Clinical validity has not been established.
 
-Live write-up (static, no backend): **[danlikendy.github.io/heart-risk-ml-project](https://danlikendy.github.io/heart-risk-ml-project/)**
 
 
 ---
@@ -20,10 +21,14 @@ If you optimize accuracy you mostly predict “low”. Screening cares about the
 | Model | CatBoost, `depth=6`, `lr=0.05`, 500 iterations, `auto_class_weights=Balanced` |
 | Preprocess | Median fill on numerics; `Gender` / `Diet` maps fitted on train; frozen column order |
 | Validation | Stratified 5-fold macro F1. Each fold learns its own medians and category maps from training rows only. |
-| Serve | FastAPI: `POST /predict` (path) and `POST /predict/upload` |
+| Serve | FastAPI: `POST /predict` (bundled heart_test.csv only) and `POST /predict/upload` |
 | Batch | `python scripts/generate_predictions.py` → `predictions.csv` (`id`, `prediction`) |
 
 The previous macro F1 of 0.54 ± 0.008 used preprocessing fitted before splitting. Re-run `scripts/train.py` for a fold-isolated estimate. Only after evaluation does the script fit the deployment artifacts on all training rows. Labels for the 966 test rows are unavailable, so their prediction counts cannot establish accuracy.
+
+## Local use
+
+Only load locally trained model artifacts. The upload handler accepts CSVs up to 5 MiB. Use synthetic examples only. Keep the development server bound to localhost.
 
 ## Run
 

@@ -1,8 +1,6 @@
-"""FastAPI application: accept path to CSV or file upload, return JSON predictions"""
+"""FastAPI application: accept bundled sample or file upload, return JSON predictions"""
 
 import io
-from pathlib import Path
-from typing import Optional
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -30,7 +28,7 @@ def get_pipeline() -> HeartRiskPipeline:
 
 
 class PredictFromPathRequest(BaseModel):
-    """Request body: path to CSV file (relative to project root or absolute)."""
+    """Request body: bundled sample file (relative to project root or absolute)."""
     csv_path: str
 
 
@@ -46,20 +44,17 @@ class PredictResponse(BaseModel):
 
 @app.post("/predict", response_model=PredictResponse)
 def predict_from_path(body: PredictFromPathRequest) -> PredictResponse:
-    """
-    Run prediction on a CSV file given its path.
-    Path can be relative to project root or absolute.
-    """
-    path = Path(body.csv_path)
-    if not path.is_absolute():
-        path = PROJECT_ROOT / path
-    if not path.exists():
-        raise HTTPException(status_code=404, detail=f"File not found: {path}")
+    """Only the bundled demo file can be selected over HTTP."""
+    if body.csv_path != "heart_test.csv":
+        raise HTTPException(status_code=400, detail="Use heart_test.csv or upload a CSV.")
+    path = PROJECT_ROOT / "heart_test.csv"
+    if path.is_symlink() or not path.is_file():
+        raise HTTPException(status_code=404, detail="Sample unavailable.")
     try:
         pipeline = get_pipeline()
         result = pipeline.predict_from_csv(path)
     except Exception as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail="Could not score this input.") from e
     items = [PredictionItem(id=int(r["id"]), prediction=int(r["prediction"])) for _, r in result.iterrows()]
     return PredictResponse(predictions=items)
 
@@ -71,16 +66,19 @@ async def predict_from_upload(file: UploadFile = File(...)) -> PredictResponse:
     """
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Expected a CSV file.")
+    limit = 5 * 1024 * 1024
+    contents = await file.read(limit + 1)
+    if len(contents) > limit:
+        raise HTTPException(status_code=413, detail="CSV exceeds 5 MiB.")
     try:
-        contents = await file.read()
         df = pd.read_csv(io.BytesIO(contents))
     except Exception as e:
-        raise HTTPException(status_code=422, detail=f"Invalid CSV: {e}")
+        raise HTTPException(status_code=422, detail="Invalid CSV.") from e
     try:
         pipeline = get_pipeline()
         result = pipeline.predict_from_dataframe(df)
     except Exception as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail="Could not score this input.") from e
     items = [PredictionItem(id=int(r["id"]), prediction=int(r["prediction"])) for _, r in result.iterrows()]
     return PredictResponse(predictions=items)
 
