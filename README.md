@@ -1,16 +1,15 @@
-# Heart risk, as a service
+# Heart risk classification · Batch inference with FastAPI
 
-Binary classifier for heart-attack risk on clinical tabular data. Not a notebook dump: preprocessor and model are objects, artifacts are files, inference is a FastAPI service (path or upload → JSON).
+A teaching project for tabular classification, fold-specific preprocessing and batch inference. The dataset label is the prediction target. Clinical validity has not been established.
 
 Live write-up (static, no backend): **[danlikendy.github.io/heart-risk-ml-project](https://danlikendy.github.io/heart-risk-ml-project/)**
 
-This is **not** a diagnostic product. It scores a CSV the way a screening model would sit behind a hospital batch job.
 
 ---
 
 ## Problem
 
-Train: **8 685** patients, **26** clinical fields (labs, vitals, habits, income). Target: high vs low attack risk. **~35% / 65%** split. Nine columns missing on the same **243** rows — classic “row didn’t get the questionnaire” hole, not MCAR noise you can ignore.
+Train: **8 685** patients, **26** clinical fields (labs, vitals, habits, income). Target: high vs low attack risk. **~35% / 65%** split. Nine columns have missing values on the same **243** rows. The cause is unknown.
 
 If you optimize accuracy you mostly predict “low”. Screening cares about the minority class. I used **F1-macro**.
 
@@ -20,13 +19,11 @@ If you optimize accuracy you mostly predict “low”. Screening cares about the
 |---|---|
 | Model | CatBoost, `depth=6`, `lr=0.05`, 500 iterations, `auto_class_weights=Balanced` |
 | Preprocess | Median fill on numerics; `Gender` / `Diet` maps fitted on train; frozen column order |
-| Validation | Stratified 5-fold. **CV F1-macro 0.54 ± 0.008** |
+| Validation | Stratified 5-fold macro F1. Each fold learns its own medians and category maps from training rows only. |
 | Serve | FastAPI: `POST /predict` (path) and `POST /predict/upload` |
 | Batch | `python scripts/generate_predictions.py` → `predictions.csv` (`id`, `prediction`) |
 
-In-sample classification report looks ~0.90. I don’t put that number in a slide. Trees memorize this table; CV is the number I stand behind. The interesting part of the repo is the **pipeline you can actually call**, not a leaderboard screenshot.
-
-Hold-out labels for the 966-row test file are not in git (contest setup). Test predictions: **380 / 966** flagged high (~39%), close to the train base rate — the service isn’t collapsing to the majority class.
+The previous macro F1 of 0.54 ± 0.008 used preprocessing fitted before splitting. Re-run `scripts/train.py` for a fold-isolated estimate. Only after evaluation does the script fit the deployment artifacts on all training rows. Labels for the 966 test rows are unavailable, so their prediction counts cannot establish accuracy.
 
 ## Run
 
