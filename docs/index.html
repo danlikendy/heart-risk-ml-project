@@ -1,116 +1,44 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Heart risk scoring — Tsygantsov</title>
-  <meta name="description" content="Binary heart-attack risk on clinical tabular data. CatBoost, F1-macro, FastAPI. Not a medical device." />
-  <style>
-    :root {
-      --bg: #12110f;
-      --fg: #e8e2d6;
-      --muted: #9a9284;
-      --line: #2a2722;
-      --accent: #c45c3e;
-      --ok: #c4b48a;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--bg); color: var(--fg); }
-    body {
-      font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 48px 20px 80px;
-    }
-    h1 { font-size: 1.55rem; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 8px; }
-    h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ok); margin: 36px 0 10px; font-weight: 600; }
-    p { margin: 0 0 12px; }
-    a { color: var(--fg); }
-    .sub { color: var(--muted); margin-bottom: 28px; }
-    .rule { height: 1px; background: var(--line); margin: 28px 0; }
-    .nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    @media (min-width: 560px) { .nums { grid-template-columns: repeat(4, 1fr); } }
-    .num {
-      border: 1px solid var(--line);
-      padding: 12px 12px 10px;
-    }
-    .num b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-    .num span { color: var(--muted); font-size: 0.78rem; }
-    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--line); }
-    th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
-    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; }
-    pre {
-      background: #0c0b0a;
-      border: 1px solid var(--line);
-      padding: 14px 16px;
-      overflow-x: auto;
-      font-size: 0.82rem;
-      line-height: 1.45;
-    }
-    .warn { color: var(--accent); font-size: 0.9rem; }
-    footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
-    .links a { margin-right: 14px; }
-  </style>
-</head>
-<body>
-  <h1>Heart-attack risk from a patient table</h1>
-  <p class="sub">CatBoost on 26 clinical fields → 0/1. Served as CSV in, JSON out. Artem Tsygantsov, 2026.</p>
-  <p class="links">
-    <a href="https://github.com/danlikendy/heart-risk-ml-project">repo</a>
-    <a href="https://github.com/danlikendy/heart-risk-ml-project/blob/main/docs/RUN.md">run</a>
-    <a href="https://github.com/danlikendy/heart-risk-ml-project/blob/main/docs/API.md">api</a>
-  </p>
-
-  <div class="rule"></div>
-
-  <h2>Why it exists</h2>
-  <p>Labs, vitals, habits, income — one row per patient. Target is high vs low attack risk. About a third of the train set is the high class. Nine lifestyle fields are empty on the same 243 people. A majority classifier looks accurate and is useless for screening. I trained for <strong>F1-macro</strong> and put the model behind FastAPI so a batch job can hit it without opening a notebook.</p>
-
-  <h2>Numbers I will defend</h2>
-  <div class="nums">
-    <div class="num"><b>8 685</b><span>train rows</span></div>
-    <div class="num"><b>966</b><span>test rows</span></div>
-    <div class="num"><b>35%</b><span>high-risk in train</span></div>
-    <div class="num"><b>0.54</b><span>CV F1-macro ± 0.008</span></div>
-  </div>
-  <p style="margin-top:14px">Train-set report sits near 0.90. That’s memorization. CV is the number. Test labels aren’t in this repo; the scored file flags <strong>380 / 966</strong> as high (~39%), so the threshold isn’t glued to the majority class.</p>
-
-  <h2>Stack on the wire</h2>
-  <p>Preprocessor (medians + category maps, frozen column order) → CatBoost (<span class="mono">depth=6</span>, 500 iterations, balanced class weights) → <span class="mono">id, prediction</span>.</p>
-  <pre>pip install -r requirements.txt
-python scripts/train.py
-uvicorn src.app:app --reload
-
-curl -X POST http://127.0.0.1:8000/predict \
-  -H 'Content-Type: application/json' \
-  -d '{"csv_path":"heart_test.csv"}'</pre>
-  <p>GitHub Pages cannot run CatBoost. This page is the case write-up. Inference is local (or any box with the artifacts).</p>
-
-  <h2>Scored test sample</h2>
-  <table>
-    <thead><tr><th>id</th><th>prediction</th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
-
-  <p class="warn">Not a medical device. No clinician signed this off. Don’t treat a 0/1 from this model as a diagnosis.</p>
-
-  <footer>
-    MIT · <a href="https://tsygantsov.ru">tsygantsov.ru</a>
-  </footer>
-  <script>
-    fetch("data/sample.json")
-      .then((r) => r.json())
-      .then((rows) => {
-        const tbody = document.getElementById("rows");
-        tbody.innerHTML = rows
-          .map((x) => "<tr><td>" + x.id + "</td><td>" + x.prediction + "</td></tr>")
-          .join("");
-      })
-      .catch(() => {
-        document.getElementById("rows").innerHTML =
-          "<tr><td colspan='2'>sample.json missing</td></tr>";
-      });
-  </script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What can a validation score hide? · Artem Tsygantsov</title><meta name="description" content="A batch classifier learns from a tabular dataset. Even a simple median can carry information from the validation fold into training.">
+<style>
+:root{color-scheme:light dark;--bg:#faf9f5;--fg:#202421;--sub:#525d58;--rule:#cdd2ca;--ink:#096955;--wash:#eaf0e9}
+@media(prefers-color-scheme:dark){:root{--bg:#151917;--fg:#edf0e9;--sub:#b5c0b8;--rule:#414a45;--ink:#87dbc2;--wash:#222e29}}
+*{box-sizing:border-box}body{margin:auto;width:min(92%,780px);background:var(--bg);color:var(--fg);font:19px/1.6 Georgia,serif;padding:0 5px 60px}
+nav,footer,small,label,button,dt,output,summary{font:15px/1.45 system-ui,sans-serif}nav,footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 0;border-bottom:1px solid var(--rule)}
+a{color:var(--ink);text-underline-offset:4px}nav a{text-decoration:none}nav a:first-child{color:var(--fg);font-weight:650}
+header{margin-top:64px}small,dt{color:var(--sub)}header small{letter-spacing:.12em;text-transform:uppercase;font-size:12px}h1,h2{font-weight:400;line-height:1.09;letter-spacing:-.035em;text-wrap:balance}h1{font-size:clamp(40px,7vw,65px);margin:15px 0 20px}header p{font-size:22px;color:var(--sub)}h2{margin:46px 0 14px;font-size:33px}p{max-width:66ch}
+dl{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--rule);padding:22px 0;gap:12px}dd{font-size:clamp(26px,5vw,42px);margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+form{background:var(--wash);padding:clamp(16px,4vw,30px);border-radius:6px}label{display:block;margin:0 0 14px}b{float:right}input{width:100%;accent-color:var(--ink);display:block;margin:8px 0}button{background:transparent;color:var(--ink);border:1px solid var(--ink);padding:7px 14px;border-radius:4px;cursor:pointer}output{display:block;border-top:1px solid var(--rule);padding:16px 0;font-size:19px;font-weight:600;color:var(--ink)}footer{border-top:1px solid var(--rule);margin-top:42px}summary{cursor:pointer}code{font-size:.85em;overflow-wrap:anywhere}progress{width:100%;accent-color:var(--ink)}@media(max-width:490px){dt{font-size:12px}header{margin-top:34px}body{font-size:17px}}
+</style></head><body><nav><a href="https://tsygantsov.ru">Artem Tsygantsov</a><a href="https://tsygantsov.ru/research">Research</a><a href="https://github.com/danlikendy/heart-risk-ml-project">GitHub ↗</a></nav>
+<main><header><small>Applied machine learning · Model evaluation</small><h1>What can a validation score hide?</h1><p>A batch classifier learns from a tabular dataset. Even a simple median can carry information from the validation fold into training.</p></header>
+<dl><div><dt>Rows</dt><dd>8,685</dd></div><div><dt>Folds</dt><dd>5</dd></div><div><dt>Test rows</dt><dd>966</dd></div></dl>
+<h2>Fit the complete pipeline five times</h2><p>Median imputation and categorical mappings were originally learned on the entire table. The corrected training script fits a separate transformer inside each training fold and applies it unchanged to validation rows. The final saved transformer uses all training rows only after evaluation.</p><h2>How to read macro F1</h2><p>Macro F1 gives both classes equal weight. It averages the F1 for positive labels with the F1 for negative labels. This matters when predictions concentrate in one class.</p>
+<h2>Explore a confusion matrix</h2><p>These are hypothetical counts for an educational example. No personal health information is needed.</p>
+<form id="lab"><div id="inputs"></div><output aria-live="polite" id="result"></output><button type="reset">Reset inputs</button></form>
+<small>All calculations run in your browser. Inputs stay on this device.</small>
+<h2>What the result can tell us</h2><p>The historical score used global preprocessing. The revised script requires a fresh evaluation. Without external validation the dataset cannot support individual clinical decisions.</p>
+</main><footer><a href="https://github.com/danlikendy/heart-risk-ml-project/blob/main/README.md">Methods &amp; reproduction</a><a href="https://github.com/danlikendy/heart-risk-ml-project/tree/main/docs">Page source</a></footer>
+<script>
+const fields=[["True positives",0,100,25],["False positives",0,100,15],["True negatives",0,100,50],["False negatives",0,100,10]];
+const form=document.querySelector('#lab');
+const inputs=fields.map(([name,min,max,value,step=1])=>{
+  const label=document.createElement('label'), input=document.createElement('input'), number=document.createElement('b');
+  Object.assign(input,{type:'range',min,max,step,defaultValue:value});
+  input.setAttribute('aria-label',name);
+  label.append(name,number,input);
+  document.querySelector('#inputs').append(label);
+  return input;
+});
+function render(){
+  const values=inputs.map(input=>{
+    input.previousElementSibling.textContent=input.value;
+    return Number(input.value);
+  });
+  document.querySelector('#result').textContent=calculate(values);
+}
+function calculate([tp,fp,tn,fn]){const n=tp+fp+tn+fn;if(!n)return 'Enter at least one observation';const f=x=>2*x/(2*x+fp+fn||1);return 'Macro F1 '+((f(tp)+f(tn))/2).toFixed(3)+' · Accuracy '+((tp+tn)/n).toFixed(3)+' · Zero division scored as 0'}
+form.oninput=render;
+form.onreset=()=>requestAnimationFrame(render);
+render();
+</script></body></html> 
