@@ -21,12 +21,10 @@ from src.preprocessing import HeartRiskPreprocessor
 def main() -> None:
     train = pd.read_csv(ROOT / "heart_train.csv")
     y = train[TARGET_COL].astype(int).to_numpy()
-    preprocessor = HeartRiskPreprocessor().fit(train)
-    X = preprocessor.transform(train)
 
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     fold_scores: list[float] = []
-    for fold, (tr, va) in enumerate(cv.split(X, y), start=1):
+    for fold, (tr, va) in enumerate(cv.split(train, y), start=1):
         import catboost as cb
 
         m = cb.CatBoostClassifier(
@@ -37,8 +35,11 @@ def main() -> None:
             verbose=False,
             auto_class_weights="Balanced",
         )
-        m.fit(X.iloc[tr], y[tr])
-        pred = m.predict(X.iloc[va])
+        fold_preprocessor = HeartRiskPreprocessor().fit(train.iloc[tr])
+        X_train = fold_preprocessor.transform(train.iloc[tr])
+        X_valid = fold_preprocessor.transform(train.iloc[va])
+        m.fit(X_train, y[tr])
+        pred = m.predict(X_valid)
         score = f1_score(y[va], pred, average="macro")
         fold_scores.append(score)
         print(f"fold {fold}: F1-macro {score:.4f}")
@@ -56,7 +57,8 @@ def main() -> None:
         verbose=False,
         auto_class_weights="Balanced",
     )
-    model.fit(X, y)
+    preprocessor = HeartRiskPreprocessor().fit(train)
+    model.fit(preprocessor.transform(train), y)
 
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     preprocessor.save(PREPROCESSOR_PATH)
