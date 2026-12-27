@@ -78,3 +78,11 @@ predictions.csv
 ---
 
 Artem Tsygantsov · [tsygantsov.ru](https://tsygantsov.ru) · MIT
+
+## Compare class weights on the same folds
+
+Unweighted CatBoost had a lower Brier score in all five folds. Its mean was 0.22121, compared with 0.23448 for balanced CatBoost, 0.22538 for standardized logistic regression and 0.22657 for a constant training prevalence. Lower is better.
+
+The ranking difference was small. Removing weights changed mean ROC-AUC from 0.57891 to 0.58152 and average precision from 0.42442 to 0.42604. The original classifier remains the reference for the confusion matrix. These repeated comparisons use the same data and provide no independent clinical validation.
+
+Run `python -m scripts.compare` from the repository root with the original dataset available.
