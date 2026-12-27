@@ -42,16 +42,16 @@ dl{display:block;padding:10px 0}dl div{display:flex;align-items:baseline;justify
 form{padding:16px}input{height:36px}footer{padding-inline:8px}footer span{margin:0;width:100%}
 }
 </style></head><body>
-<main id="study"><header><small>Applied machine learning · Model evaluation</small><h1>What can a validation score hide?</h1><p>A batch classifier learns from a tabular dataset. Even a simple median can carry information from the validation fold into training.</p></header>
-<dl><div><dt>Rows</dt><dd>8,685</dd></div><div><dt>Folds</dt><dd>5</dd></div><div><dt>Test rows</dt><dd>966</dd></div></dl>
+<main id="study"><header><small>Applied machine learning · Model evaluation</small><h1>How far does the classifier get beyond chance?</h1><p>Across five folds, CatBoost scored 0.542 macro F1. A random predictor that followed the training class frequencies scored 0.502. Always choosing the majority class scored 0.395.</p></header>
+<dl><div><dt>Mean macro F1</dt><dd>0.542</dd></div><div><dt>Mean ROC-AUC</dt><dd>0.579</dd></div><div><dt>Held-out rows</dt><dd>8,685</dd></div></dl>
 <h2>Fit the complete pipeline five times</h2><p>Median imputation and categorical mappings were originally learned on the entire table. The corrected training script fits a separate transformer inside each training fold and applies it unchanged to validation rows. The final saved transformer uses all training rows only after evaluation.</p><h2>How to read macro F1</h2><p>Macro F1 gives both classes equal weight. It averages the F1 for positive labels with the F1 for negative labels. This matters when predictions concentrate in one class.</p>
-<h2>Explore a confusion matrix</h2><p>These are hypothetical counts for an educational example. No personal health information is needed.</p>
+<h2>Explore a confusion matrix</h2><p>Start with the pooled out-of-fold predictions. The model missed 1,679 of 3,013 positives and flagged 2,009 of 5,672 negatives. Move a slider to try hypothetical counts. Reset to recover the observed counts.</p>
 <form id="lab"><div id="inputs"></div><output aria-live="polite" id="result"></output><button type="reset">Reset inputs</button></form>
 <small>All calculations run in your browser. Inputs stay on this device.</small>
-<h2>Interpretation and limits</h2><p>The historical score used global preprocessing. The revised script requires a fresh evaluation. Without external validation the dataset cannot support individual clinical decisions.</p>
+<h2>Interpretation and limits</h2><p>The calculator pools counts across folds. The headline averages five separate scores. Ranking is weak, and the 966 unlabelled test rows cannot measure accuracy. This experiment evaluates dataset labels only and has no clinical validation.</p>
 </main><footer><a href="https://danlikendy.github.io/danlikendy/">All studies</a><a href="https://github.com/danlikendy/heart-risk-ml-project#readme">Project README</a><a href="https://github.com/danlikendy/heart-risk-ml-project/blob/main/docs/index.html">Page source</a><span>© 2026 Artem Tsygantsov</span></footer>
 <script>
-const fields=[["True positives",0,100,25],["False positives",0,100,15],["True negatives",0,100,50],["False negatives",0,100,10]];
+const fields=[["True positives",0,5000,1334],["False positives",0,5000,2009],["True negatives",0,5000,3663],["False negatives",0,5000,1679]];
 const form=document.querySelector('#lab');
 const inputs=fields.map(([name,min,max,value,step=1])=>{
   const label=document.createElement('label'), input=document.createElement('input'), number=document.createElement('b');

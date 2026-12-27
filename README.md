@@ -6,15 +6,26 @@ A teaching project for tabular classification, fold-specific preprocessing and b
 
 
 
----
+## What the model learned
 
-## Problem
+Five-fold validation on 8,685 rows (3,013 positive labels) yielded **0.5423 mean macro F1** and **0.5789 mean ROC-AUC**. The gain over a random classifier matched to training prevalence was 0.0406 macro F1. Ranking remains weak.
 
-Train: **8 685** patients, **26** clinical fields (labs, vitals, habits, income). Target: high vs low attack risk. **~35% / 65%** split. Nine columns have missing values on the same **243** rows. The cause is unknown.
+| Fold | CatBoost macro F1 | ROC-AUC | Majority macro F1 | Stratified random macro F1 |
+|---|---:|---:|---:|---:|
+| 1 | 0.54947 | 0.58719 | 0.39519 | 0.49926 |
+| 2 | 0.53224 | 0.57286 | 0.39519 | 0.51259 |
+| 3 | 0.54297 | 0.57937 | 0.39498 | 0.50327 |
+| 4 | 0.54685 | 0.57768 | 0.39498 | 0.50443 |
+| 5 | 0.53989 | 0.57745 | 0.39498 | 0.48892 |
+| Mean | 0.54228 | 0.57891 | 0.39507 | 0.50169 |
 
-If you optimize accuracy you mostly predict “low”. Screening cares about the minority class. I used **F1-macro**.
+Every row receives one held-out prediction. Across folds, CatBoost classified 1,334 positives and 3,663 negatives correctly. It missed 1,679 positives and produced 2,009 false positives. The demo starts from these counts. Its pooled macro F1 can differ slightly from the average across folds.
 
-## What I shipped
+The split uses seed 42. Each fold fits imputation, categorical maps, class weights and both baselines on training rows alone. Stratified random predictions use seed 42 plus the fold number. The standard deviation of fold macro F1 was 0.0060. This describes fold variation only. No external validation or probability calibration was performed.
+
+Reproduced with Python 3.13.7, CatBoost 1.2.10, scikit-learn 1.10.0, pandas 3.1.2 and NumPy 2.5.5.
+
+## Implementation
 
 | Piece | Choice |
 |---|---|
@@ -24,7 +35,7 @@ If you optimize accuracy you mostly predict “low”. Screening cares about the
 | Serve | FastAPI: `POST /predict` (bundled heart_test.csv only) and `POST /predict/upload` |
 | Batch | `python scripts/generate_predictions.py` → `predictions.csv` (`id`, `prediction`) |
 
-The previous macro F1 of 0.54 ± 0.008 used preprocessing fitted before splitting. Re-run `scripts/train.py` for a fold-isolated estimate. Only after evaluation does the script fit the deployment artifacts on all training rows. Labels for the 966 test rows are unavailable, so their prediction counts cannot establish accuracy.
+Earlier runs fitted preprocessing before splitting and are superseded. Labels for the 966 test rows are unavailable, so their prediction counts cannot establish accuracy.
 
 ## Local use
 
@@ -35,6 +46,7 @@ Only load locally trained model artifacts. The upload handler accepts CSVs up to
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+python scripts/train.py --evaluate-only # fold metrics without saving artifacts
 python scripts/train.py                 # artifacts/preprocessor.joblib + model
 python scripts/generate_predictions.py  # predictions.csv
 uvicorn src.app:app --reload            # http://127.0.0.1:8000
