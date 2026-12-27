@@ -42,3 +42,15 @@ def test_pipeline_load_and_predict():
     result = pipeline.predict_from_csv(test_path)
     assert list(result.columns) == ["id", "prediction"]
     assert result["prediction"].isin([0, 1]).all()
+
+
+def test_missing_column_matches_missing_value():
+    from src.preprocessing import HeartRiskPreprocessor
+
+    prep = HeartRiskPreprocessor().fit(pd.DataFrame({
+        "Age": [30, 50], "Gender": ["F", "M"], "Diet": [1, 2], "id": [1, 2]
+    }))
+    omitted = prep.transform(pd.DataFrame({"id": [3]}))
+    explicit = prep.transform(pd.DataFrame({"Age": [float("nan")], "Gender": [None], "Diet": [None]}))
+    pd.testing.assert_frame_equal(omitted, explicit)
+    assert omitted.iloc[0].to_dict() == {"Age": 40, "Gender": -1, "Diet": -1}

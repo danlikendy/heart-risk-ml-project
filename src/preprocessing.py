@@ -33,6 +33,7 @@ class HeartRiskPreprocessor:
         # Work on a copy; ensure we have target for column set consistency
         work = df.copy()
 
+        self._numeric_medians.clear()
         # Fill numeric missing with median
         for col in NUMERIC_FILL_COLS:
             if col in work.columns:
@@ -58,11 +59,11 @@ class HeartRiskPreprocessor:
 
     def transform(self, df: pd.DataFrame) -> pd.DataFrame:
         """Transform raw DataFrame to model-ready features (same order as fit)."""
-        work = df.copy()
-
-        for col in NUMERIC_FILL_COLS:
-            if col in work.columns:
-                median = self._numeric_medians.get(col, work[col].median())
+        if self._feature_columns is None:
+            raise RuntimeError("Preprocessor must be fitted before transform.")
+        work = df.reindex(columns=self._feature_columns).copy()
+        for col, median in self._numeric_medians.items():
+            if col in work:
                 work[col] = work[col].fillna(median)
 
         if "Gender" in work.columns:
@@ -71,12 +72,6 @@ class HeartRiskPreprocessor:
         if "Diet" in work.columns:
             work["Diet"] = work["Diet"].map(self._diet_map).fillna(-1).astype(int)
 
-        if self._feature_columns is None:
-            raise RuntimeError("Preprocessor must be fitted before transform.")
-        # Ensure column order and only feature columns
-        for c in self._feature_columns:
-            if c not in work.columns:
-                work[c] = 0
         return work[self._feature_columns].astype(np.float32)
 
     def fit_transform(self, df: pd.DataFrame) -> pd.DataFrame:
