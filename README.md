@@ -1,6 +1,6 @@
 # Heart risk classification · Batch inference with FastAPI
 
-[Interactive study](https://danlikendy.github.io/heart-risk-ml-project/) · [Reproduction](#run)
+[Class weighting study](https://danlikendy.github.io/heart-risk-ml-project/) · [Reproduction](#run)
 
 A teaching project for tabular classification, fold-specific preprocessing and batch inference. The dataset label is the prediction target. Clinical validity has not been established.
 
@@ -19,7 +19,7 @@ Five-fold validation on 8,685 rows (3,013 positive labels) yielded **0.5423 mean
 | 5 | 0.53989 | 0.57745 | 0.39498 | 0.48892 |
 | Mean | 0.54228 | 0.57891 | 0.39507 | 0.50169 |
 
-Every row receives one held-out prediction. Across folds, CatBoost classified 1,334 positives and 3,663 negatives correctly. It missed 1,679 positives and produced 2,009 false positives. The demo starts from these counts. Its pooled macro F1 can differ slightly from the average across folds.
+Every row receives one held-out prediction. Across folds, CatBoost classified 1,334 positives and 3,663 negatives correctly. It missed 1,679 positives and produced 2,009 false positives. The study reports these counts. Pooled macro F1 can differ slightly from the average across folds.
 
 The split uses seed 42. Each fold fits imputation, categorical maps, class weights and both baselines on training rows alone. Stratified random predictions use seed 42 plus the fold number. The standard deviation of fold macro F1 was 0.0060. This describes fold variation only. No external validation or probability calibration was performed.
 
