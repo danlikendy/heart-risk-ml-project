@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What can a validation score hide? · Artem Tsygantsov</title><meta name="description" content="A batch classifier learns from a tabular dataset. Even a simple median can carry information from the validation fold into training.">
-<meta name="color-scheme" content="light">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heart Risk · Tabular classification · Artem Tsygantsov</title>
 <style>
+
 :root{color-scheme:only light;background:#fff;color:#161616;--rule:#e2e2e2;--muted:#575757}
 *{box-sizing:border-box}
 body{max-width:760px;margin:0 auto;background:#fff;font:19px/1.6 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
@@ -24,53 +24,39 @@ dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-bl
 dt,small{font-size:.8rem;line-height:1.55;color:var(--muted)}
 dd{font-size:clamp(1.35rem,3.5vw,1.85rem);letter-spacing:-.025em;font-weight:400;margin:3px 0 0}
 dd,b,output{font-variant-numeric:tabular-nums}
-form{margin:18px 0 10px;padding:22px 24px;border:1px solid #d8d8d8;border-radius:8px}
-label{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:.875rem;font-weight:500;margin-bottom:12px}
-b{font-weight:600}
-input,progress{grid-column:1/-1;min-width:0;width:100%;margin:0;accent-color:#161616}
-input{height:28px;cursor:pointer}
-progress{height:10px}
-button{font:500 .8125rem system-ui,sans-serif;padding:10px 16px;background:#fff;color:#161616;border:1px solid #aaa;border-radius:5px;cursor:pointer}
-button:hover{background:#f5f5f5;border-color:#161616}
-output{display:block;border-top:1px solid var(--rule);padding:16px 0;font-size:1.06rem;font-weight:600}
-summary{cursor:pointer}code{font-size:.85em}
-footer{border-top:1px solid var(--rule);padding:12px 14px 32px}
-footer span{margin-left:auto;color:var(--muted);font-weight:400;padding:10px}
-@media(max-width:600px){
-main{padding:36px 18px 24px}body{font-size:17px}
-dl{display:block;padding:10px 0}dl div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0}dd{font-size:1.05rem;margin:0;text-align:right}
-form{padding:16px}input{height:36px}footer{padding-inline:8px}footer span{margin:0;width:100%}
-}
+table{width:100%;border-collapse:collapse;font: .88rem/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:24px 0}
+th,td{text-align:left;border-bottom:1px solid var(--rule);padding:12px 5px}
+th{font-weight:500}thead th,caption{color:#555}
+caption{text-align:left;font-size:.8rem;padding-bottom:6px}
+figure{margin:26px 0}
+figcaption{font: .82rem/1.55 system-ui,sans-serif;color:#555;margin:14px 0}
+footer{border-top:1px solid var(--rule);padding:14px 14px 28px}
+footer span{margin-left:auto;color:#555}
+code{font-size:.85em}pre{white-space:pre-wrap;background:#f7f7f5;padding:18px;line-height:1.45;font-size:1rem}
+@media(max-width:560px){main{padding:34px 16px}body{font-size:17px}table{font-size:.74rem}th,td{padding:10px 2px}footer span{margin:10px}dd{font-size:1.4rem}}
 </style></head><body>
-<main id="study"><header><small>Applied machine learning · Model evaluation</small><h1>How far does the classifier get beyond chance?</h1><p>Across five folds, CatBoost scored 0.542 macro F1. A random predictor that followed the training class frequencies scored 0.502. Always choosing the majority class scored 0.395.</p></header>
-<dl><div><dt>Mean macro F1</dt><dd>0.542</dd></div><div><dt>Mean ROC-AUC</dt><dd>0.579</dd></div><div><dt>Held-out rows</dt><dd>8,685</dd></div></dl>
-<h2>Fit the complete pipeline five times</h2><p>Median imputation and categorical mappings were originally learned on the entire table. The corrected training script fits a separate transformer inside each training fold and applies it unchanged to validation rows. The final saved transformer uses all training rows only after evaluation.</p><h2>How to read macro F1</h2><p>Macro F1 gives both classes equal weight. It averages the F1 for positive labels with the F1 for negative labels. This matters when predictions concentrate in one class.</p>
-<h2>Explore a confusion matrix</h2><p>Start with the pooled out-of-fold predictions. The model missed 1,679 of 3,013 positives and flagged 2,009 of 5,672 negatives. Move a slider to try hypothetical counts. Reset to recover the observed counts.</p>
-<form id="lab"><div id="inputs"></div><output aria-live="polite" id="result"></output><button type="reset">Reset inputs</button></form>
-<small>All calculations run in your browser. Inputs stay on this device.</small>
-<h2>Compare class weights on the same folds</h2><p>Unweighted CatBoost had a lower Brier score in all five folds. Its mean was 0.22121, compared with 0.23448 for balanced CatBoost, 0.22538 for standardized logistic regression and 0.22657 for a constant training prevalence. Lower is better.</p><p>The ranking difference was small. Removing weights changed mean ROC-AUC from 0.57891 to 0.58152 and average precision from 0.42442 to 0.42604. The original classifier remains the reference for the confusion matrix. These repeated comparisons use the same data and provide no independent clinical validation.</p>
-<h2>Interpretation and limits</h2><p>The calculator pools counts across folds. The headline averages five separate scores. Ranking is weak, and the 966 unlabelled test rows cannot measure accuracy. This experiment evaluates dataset labels only and has no clinical validation.</p>
-</main><footer><a href="https://danlikendy.github.io/danlikendy/">All studies</a><a href="https://github.com/danlikendy/heart-risk-ml-project#readme">Project README</a><a href="https://github.com/danlikendy/heart-risk-ml-project/blob/main/docs/index.html">Page source</a><span>© 2026 Artem Tsygantsov</span></footer>
-<script>
-const fields=[["True positives",0,5000,1334],["False positives",0,5000,2009],["True negatives",0,5000,3663],["False negatives",0,5000,1679]];
-const form=document.querySelector('#lab');
-const inputs=fields.map(([name,min,max,value,step=1])=>{
-  const label=document.createElement('label'), input=document.createElement('input'), number=document.createElement('b');
-  Object.assign(input,{type:'range',min,max,step,defaultValue:value});
-  input.setAttribute('aria-label',name);
-  label.append(name,number,input);
-  document.querySelector('#inputs').append(label);
-  return input;
-});
-function render(){
-  const values=inputs.map(input=>{
-    input.previousElementSibling.textContent=input.value;
-    return Number(input.value);
-  });
-  document.querySelector('#result').textContent=calculate(values);
-}
-function calculate([tp,fp,tn,fn]){const n=tp+fp+tn+fn;if(!n)return 'Enter at least one observation';const f=x=>2*x/(2*x+fp+fn||1);return 'Macro F1 '+((f(tp)+f(tn))/2).toFixed(3)+' · Accuracy '+((tp+tn)/n).toFixed(3)+' · Zero division scored as 0'}
-form.oninput=render;
-form.onreset=()=>requestAnimationFrame(render);
-render();
-</script></body></html> 
+<main><header><small>Heart Risk · Tabular classification</small><h1>Did class weighting improve the heart risk classifier?</h1><p>Removing class weights lowered the Brier score on every validation fold. The ranking changed much less. Both versions of CatBoost had a mean ROC-AUC below 0.59.</p></header>
+<dl><div><dt>Rows</dt><dd>8,685</dd></div><div><dt>Positive labels</dt><dd>3,013</dd></div><div><dt>Folds</dt><dd>5</dd></div></dl>
+<h2>What the comparison measures</h2>
+<p>The target is a binary label in a teaching dataset. The question is whether balancing classes improves the scores assigned to held-out rows. No clinical outcome or treatment decision is validated here.</p>
+<p>Each model sees the same stratified splits with seed 42. Imputation, category maps and the constant baseline are fitted on training rows only. Both boosted models use 500 iterations, depth 6 and learning rate 0.05. Only the automatic class weighting setting changes between them.</p>
+<table><caption>Mean across five folds · lower Brier is better</caption><thead><tr><th>Model</th><th>ROC-AUC</th><th>Avg. precision</th><th>Brier</th></tr></thead><tbody>
+<tr><td>Training prevalence</td><td>0.50000</td><td>0.34692</td><td>0.22657</td></tr>
+<tr><td>Logistic regression</td><td>0.52680</td><td>0.36067</td><td>0.22538</td></tr>
+<tr><td>Balanced CatBoost</td><td>0.57891</td><td>0.42442</td><td>0.23448</td></tr>
+<tr><td>CatBoost</td><td>0.58152</td><td>0.42604</td><td>0.22121</td></tr></tbody></table>
+<h2>Why the choice of metric matters</h2>
+<p>Balanced CatBoost ranked positives above negatives more often than a constant score could. Yet its average squared probability error exceeded the constant baseline. Weighting changes the cost of mistakes in training. A model can preserve much of its ordering while moving its predicted probabilities.</p>
+<table><caption>Brier score by validation fold</caption><thead><tr><th>Fold</th><th>Balanced</th><th>Unweighted</th></tr></thead><tbody>
+<tr><td>1</td><td>0.23326</td><td>0.21853</td></tr>
+<tr><td>2</td><td>0.23350</td><td>0.22273</td></tr>
+<tr><td>3</td><td>0.23436</td><td>0.22300</td></tr>
+<tr><td>4</td><td>0.23562</td><td>0.22035</td></tr>
+<tr><td>5</td><td>0.23567</td><td>0.22145</td></tr>
+</tbody></table>
+<h2>Where the reference classifier made errors</h2>
+<p>The original balanced classifier identified 1,334 of the 3,013 positive labels and missed 1,679. It also flagged 2,009 negatives and correctly rejected 3,663. These pooled counts belong to the balanced model only. Its mean fold macro F1 was 0.54228.</p>
+<h2>How far the evidence goes</h2>
+<p>The folds share training data. Their agreement does not establish performance in another population. A separate cohort is needed before selecting a deployment threshold. A Brier score alone cannot establish calibration.</p>
+<p>Run <code>python -m scripts.compare</code> for the paired scores and follow the <a href="https://github.com/danlikendy/heart-risk-ml-project#run">training instructions</a> for the reference classifier and batch API.</p>
+</main><footer><a href="https://danlikendy.github.io/danlikendy/">All studies</a><a href="https://github.com/danlikendy/heart-risk-ml-project#readme">README</a><a href="https://github.com/danlikendy/heart-risk-ml-project/blob/main/scripts/compare.py">Source code</a><span>© Artem Tsygantsov</span></footer></body></html>
